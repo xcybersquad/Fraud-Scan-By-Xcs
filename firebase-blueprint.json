@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "Investigation": {
+      "title": "Investigation",
+      "description": "Result of a company fraud investigation.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string" },
+        "isLegitimate": { "type": "boolean" },
+        "confidenceScore": { "type": "number" },
+        "summary": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyName", "isLegitimate", "confidenceScore", "userId", "createdAt"]
+    },
+    "ScamReport": {
+      "title": "Scam Report",
+      "description": "Global report of a specific scam pattern.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string" },
+        "description": { "type": "string" },
+        "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+        "platform": { "type": "string" },
+        "reportedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "PublicAlert": {
+      "title": "Public Alert",
+      "description": "High priority security alert detected by the monitor.",
+      "type": "object",
+      "properties": {
+        "msg": { "type": "string" },
+        "description": { "type": "string" },
+        "contact": { "type": "string" },
+        "type": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["msg", "type", "createdAt"]
+    },
+    "Feedback": {
+      "title": "User Feedback",
+      "description": "User suggestions or bug reports.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "email": { "type": "string" },
+        "category": { "type": "string", "enum": ["bug", "suggestion", "other"] },
+        "message": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "message", "category", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Subscription and usage data for a user.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "scanCount": { "type": "number" },
+        "scanLimit": { "type": "number" },
+        "subscriptionStatus": { "type": "string", "enum": ["none", "pending", "active"] },
+        "subscriptionPlan": { "type": "string" },
+        "activationDueAt": { "type": "string", "format": "date-time" },
+        "isUnlimited": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "scanCount", "scanLimit", "subscriptionStatus"]
+    }
+  },
+  "firestore": {
+    "/userProfiles/{userId}": {
+      "schema": "UserProfile",
+      "description": "User specific configuration and limits."
+    },
+    "/investigations/{investigationId}": {
+      "schema": "Investigation",
+      "description": "User specific company investigations."
+    },
+    "/scamReports/{reportId}": {
+      "schema": "ScamReport",
+      "description": "Public database of discovered scam patterns."
+    },
+    "/publicAlerts/{alertId}": {
+      "schema": "PublicAlert",
+      "description": "Global feed of high priority alerts."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": "Feedback",
+      "description": "User feedback and reports."
+    }
+  }
+}

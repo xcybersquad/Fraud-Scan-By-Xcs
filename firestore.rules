@@ -1,0 +1,92 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    // Validation Helpers
+    function isValidInvestigation(data) {
+      return data.companyName is string && data.companyName.size() <= 500 &&
+             data.isLegitimate is bool &&
+             data.confidenceScore is number &&
+             data.userId == request.auth.uid &&
+             data.createdAt == request.time &&
+             data.summary is string && data.summary.size() <= 5000;
+    }
+
+    function isValidPublicAlert(data) {
+      return data.msg is string && data.msg.size() <= 1000 &&
+             data.description is string && data.description.size() <= 2000 &&
+             data.contact is string && data.contact.size() <= 500 &&
+             data.type == 'alert' &&
+             data.createdAt == request.time;
+    }
+
+    function isValidFeedback(data) {
+      return data.userId == request.auth.uid &&
+             data.message is string && data.message.size() <= 5000 &&
+             data.category in ['bug', 'suggestion', 'other'] &&
+             data.createdAt == request.time;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == 'cyberneerav@gmail.com';
+    }
+
+    function isValidUserProfile(data) {
+      return data.email is string &&
+             data.scanCount is number &&
+             data.scanLimit is number &&
+             data.subscriptionStatus in ['none', 'pending', 'active'];
+    }
+
+    match /userProfiles/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUserProfile(incoming());
+      allow update: if (isOwner(userId) && (
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'scanCount', 'subscriptionStatus', 'subscriptionPlan', 
+          'activationDueAt', 'scanLimit', 'isUnlimited', 'updatedAt'
+        ])
+      )) || isAdmin();
+    }
+
+    match /investigations/{id} {
+      allow get, list, delete: if isOwner(resource.data.userId) || isAdmin();
+      allow create: if (isSignedIn() && 
+                      isValidInvestigation(incoming()) && 
+                      incoming().userId == request.auth.uid) || isAdmin();
+    }
+
+    match /publicAlerts/{id} {
+      allow read: if true;
+      allow create: if isSignedIn() || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    match /feedback/{id} {
+      allow create: if isSignedIn() && isValidFeedback(incoming()) && isValidId(id);
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
